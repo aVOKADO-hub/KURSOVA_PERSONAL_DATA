@@ -1,0 +1,36 @@
+// models/userModel.js
+const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+
+const userSchema = new mongoose.Schema({
+    email: {
+        type: String,
+        required: [true, 'Email є обов\'язковим'],
+        unique: true,
+        lowercase: true,
+        match: [/\S+@\S+\.\S+/, 'Некоректний формат email']
+    },
+    password: {
+        type: String,
+        required: [true, 'Пароль є обов\'язковим'],
+        minlength: 6
+    },
+    createdAt: { type: Date, default: Date.now }
+});
+
+// Хешування пароля перед збереженням
+userSchema.pre('save', async function (next) {
+    if (!this.isModified('password')) {
+        return next();
+    }
+    const salt = await bcrypt.genSalt(10);
+    this.password = await bcrypt.hash(this.password, salt);
+    next();
+});
+
+// Метод для порівняння паролів
+userSchema.methods.comparePassword = async function (candidatePassword) {
+    return await bcrypt.compare(candidatePassword, this.password);
+};
+
+module.exports = mongoose.model('User', userSchema);
